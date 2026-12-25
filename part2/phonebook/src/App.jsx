@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
-import personService from './services/persons'
+import axios from 'axios'
+import Notification from './components/Notification'
+import './index.css'
 
 const Filter = ({ filter, handleFilterChange }) => {
   return (
@@ -31,24 +33,19 @@ const PersonForm = ({
   )
 }
 
-const Person = ({ person, onDelete }) => {
+const Person = ({ person }) => {
   return (
     <p>
-      {person.name} {person.number}{' '}
-      <button onClick={onDelete}>delete</button>
+      {person.name} {person.number}
     </p>
   )
 }
 
-const Persons = ({ persons, handleDelete }) => {
+const Persons = ({ persons }) => {
   return (
     <div>
       {persons.map((person) => (
-        <Person
-          key={person.id}
-          person={person}
-          onDelete={() => handleDelete(person)}
-        />
+        <Person key={person.id} person={person} />
       ))}
     </div>
   )
@@ -59,12 +56,20 @@ const App = () => {
   const [newName, setNewName] = useState('')
   const [newNumber, setNewNumber] = useState('')
   const [filter, setFilter] = useState('')
+  const [notification, setNotification] = useState(null)
 
   useEffect(() => {
-    personService.getAll().then((initialPersons) => {
-      setPersons(initialPersons)
+    axios.get('http://localhost:3001/persons').then((response) => {
+      setPersons(response.data)
     })
   }, [])
+
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type })
+    setTimeout(() => {
+      setNotification(null)
+    }, 5000)
+  }
 
   const handleNameChange = (event) => {
     setNewName(event.target.value)
@@ -93,28 +98,25 @@ const App = () => {
     )
 
     if (existingPerson) {
-      const confirmed = window.confirm(
+      const ok = window.confirm(
         `${existingPerson.name} is already added to phonebook, replace the old number with a new one?`
       )
-      if (!confirmed) {
+      if (!ok) {
         return
       }
 
-      const updatedPerson = {
-        ...existingPerson,
-        number: trimmedNumber,
-      }
-
-      personService
-        .update(existingPerson.id, updatedPerson)
-        .then((returnedPerson) => {
+      const updatedPerson = { ...existingPerson, number: trimmedNumber }
+      axios
+        .put(`http://localhost:3001/persons/${existingPerson.id}`, updatedPerson)
+        .then((response) => {
           setPersons(
             persons.map((person) =>
-              person.id !== existingPerson.id ? person : returnedPerson
+              person.id !== existingPerson.id ? person : response.data
             )
           )
           setNewName('')
           setNewNumber('')
+          showNotification(`Updated ${response.data.name}'s number`, 'success')
         })
       return
     }
@@ -124,22 +126,14 @@ const App = () => {
       number: trimmedNumber,
     }
 
-    personService.create(personObject).then((returnedPerson) => {
-      setPersons(persons.concat(returnedPerson))
-      setNewName('')
-      setNewNumber('')
-    })
-  }
-
-  const handleDelete = (person) => {
-    const confirmed = window.confirm(`Delete ${person.name} ?`)
-    if (!confirmed) {
-      return
-    }
-
-    personService.remove(person.id).then(() => {
-      setPersons(persons.filter((p) => p.id !== person.id))
-    })
+    axios
+      .post('http://localhost:3001/persons', personObject)
+      .then((response) => {
+        setPersons(persons.concat(response.data))
+        setNewName('')
+        setNewNumber('')
+        showNotification(`Added ${response.data.name}`, 'success')
+      })
   }
 
   const personsToShow =
@@ -152,6 +146,10 @@ const App = () => {
   return (
     <div>
       <h2>Phonebook</h2>
+      <Notification
+        message={notification ? notification.message : null}
+        type={notification ? notification.type : 'success'}
+      />
       <Filter filter={filter} handleFilterChange={handleFilterChange} />
 
       <h3>Add a new</h3>
@@ -164,7 +162,7 @@ const App = () => {
       />
 
       <h3>Numbers</h3>
-      <Persons persons={personsToShow} handleDelete={handleDelete} />
+      <Persons persons={personsToShow} />
     </div>
   )
 }
