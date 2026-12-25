@@ -33,19 +33,20 @@ const PersonForm = ({
   )
 }
 
-const Person = ({ person }) => {
+const Person = ({ person, onDelete }) => {
   return (
     <p>
-      {person.name} {person.number}
+      {person.name} {person.number}{' '}
+      <button onClick={() => onDelete(person)}>delete</button>
     </p>
   )
 }
 
-const Persons = ({ persons }) => {
+const Persons = ({ persons, onDelete }) => {
   return (
     <div>
       {persons.map((person) => (
-        <Person key={person.id} person={person} />
+        <Person key={person.id} person={person} onDelete={onDelete} />
       ))}
     </div>
   )
@@ -83,6 +84,25 @@ const App = () => {
     setFilter(event.target.value)
   }
 
+  const handleDelete = (person) => {
+    if (!window.confirm(`Delete ${person.name} ?`)) {
+      return
+    }
+
+    axios
+      .delete(`http://localhost:3001/persons/${person.id}`)
+      .then(() => {
+        setPersons(persons.filter((item) => item.id !== person.id))
+      })
+      .catch(() => {
+        showNotification(
+          `Information of ${person.name} has already been removed from server`,
+          'error'
+        )
+        setPersons(persons.filter((item) => item.id !== person.id))
+      })
+  }
+
   const addPerson = (event) => {
     event.preventDefault()
 
@@ -118,6 +138,15 @@ const App = () => {
           setNewNumber('')
           showNotification(`Updated ${response.data.name}'s number`, 'success')
         })
+        .catch(() => {
+          showNotification(
+            `Information of ${existingPerson.name} has already been removed from server`,
+            'error'
+          )
+          setPersons(
+            persons.filter((person) => person.id !== existingPerson.id)
+          )
+        })
       return
     }
 
@@ -133,6 +162,12 @@ const App = () => {
         setNewName('')
         setNewNumber('')
         showNotification(`Added ${response.data.name}`, 'success')
+      })
+      .catch(() => {
+        showNotification(
+          `Failed to add ${trimmedName} to server`,
+          'error'
+        )
       })
   }
 
@@ -162,7 +197,7 @@ const App = () => {
       />
 
       <h3>Numbers</h3>
-      <Persons persons={personsToShow} />
+      <Persons persons={personsToShow} onDelete={handleDelete} />
     </div>
   )
 }
