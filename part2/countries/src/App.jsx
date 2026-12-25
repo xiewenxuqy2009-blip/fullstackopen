@@ -31,6 +31,7 @@ const CountryDetail = ({ country }) => {
 const App = () => {
   const [countries, setCountries] = useState([])
   const [query, setQuery] = useState('')
+  const [selectedCountry, setSelectedCountry] = useState(null)
 
   useEffect(() => {
     axios
@@ -40,6 +41,11 @@ const App = () => {
       })
   }, [])
 
+  const handleQueryChange = (event) => {
+    setQuery(event.target.value)
+    setSelectedCountry(null)
+  }
+
   const trimmedQuery = query.trim().toLowerCase()
   const matchedCountries =
     trimmedQuery === ''
@@ -48,28 +54,32 @@ const App = () => {
           country.name.common.toLowerCase().includes(trimmedQuery)
         )
 
+  const countryToShow =
+    selectedCountry ||
+    (matchedCountries.length === 1 ? matchedCountries[0] : null)
+
   return (
     <div>
       <div>
         find countries{' '}
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <input value={query} onChange={handleQueryChange} />
       </div>
 
-      {trimmedQuery === '' ? null : matchedCountries.length > 10 ? (
+      {countryToShow ? (
+        <CountryDetail country={countryToShow} />
+      ) : trimmedQuery === '' ? null : matchedCountries.length > 10 ? (
         <p>Too many matches, specify another filter</p>
       ) : matchedCountries.length > 1 ? (
         <div>
           {matchedCountries.map((country) => (
             <p key={country.cca3 || country.name.common}>
-              {country.name.common}
+              {country.name.common}{' '}
+              <button onClick={() => setSelectedCountry(country)}>
+                show
+              </button>
             </p>
           ))}
         </div>
-      ) : matchedCountries.length === 1 ? (
-        <CountryDetail country={matchedCountries[0]} />
       ) : (
         <p>No matches</p>
       )}
