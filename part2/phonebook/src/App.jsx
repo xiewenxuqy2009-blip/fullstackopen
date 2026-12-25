@@ -88,12 +88,34 @@ const App = () => {
       return
     }
 
-    const isDuplicate = persons.some(
+    const existingPerson = persons.find(
       (person) => person.name.toLowerCase() === trimmedName.toLowerCase()
     )
 
-    if (isDuplicate) {
-      alert(`${trimmedName} is already added to phonebook`)
+    if (existingPerson) {
+      const confirmed = window.confirm(
+        `${existingPerson.name} is already added to phonebook, replace the old number with a new one?`
+      )
+      if (!confirmed) {
+        return
+      }
+
+      const updatedPerson = {
+        ...existingPerson,
+        number: trimmedNumber,
+      }
+
+      personService
+        .update(existingPerson.id, updatedPerson)
+        .then((returnedPerson) => {
+          setPersons(
+            persons.map((person) =>
+              person.id !== existingPerson.id ? person : returnedPerson
+            )
+          )
+          setNewName('')
+          setNewNumber('')
+        })
       return
     }
 
