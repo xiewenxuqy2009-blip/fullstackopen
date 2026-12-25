@@ -18,6 +18,15 @@ const App = () => {
       return
     }
 
+    const isDuplicate = persons.some(
+      (person) => person.name.toLowerCase() === trimmedName.toLowerCase()
+    )
+
+    if (isDuplicate) {
+      alert(`${trimmedName} is already added to phonebook`)
+      return
+    }
+
     const personObject = {
       name: trimmedName,
     }
