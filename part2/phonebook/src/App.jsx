@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import axios from 'axios'
+import personService from './services/persons'
 import Notification from './components/Notification'
 import './index.css'
 
@@ -60,16 +60,33 @@ const App = () => {
   const [notification, setNotification] = useState(null)
 
   useEffect(() => {
-    axios.get('http://localhost:3001/persons').then((response) => {
-      setPersons(response.data)
-    })
+    personService.getAll()
+      .then(setPersons)
+      .catch(() => showNotification('Could not load contacts. Check your connection and reload.', 'error'))
   }, [])
 
-  const showNotification = (message, type = 'success') => {
+  useEffect(() => {
+    if (!notification) return
+    const timer = setTimeout(() => setNotification(null), 5000)
+    return () => clearTimeout(timer)
+  }, [notification])
+
+  function showNotification(message, type = 'success') {
     setNotification({ message, type })
-    setTimeout(() => {
-      setNotification(null)
-    }, 5000)
+  }
+
+  const removeFromList = (id) => {
+    setPersons(current => current.filter(person => person.id !== id))
+  }
+
+  const handleFailure = (error, action, person) => {
+    if (error.response?.status === 404 && person) {
+      removeFromList(person.id)
+      showNotification(person.name + ' has already been removed from the server', 'error')
+      return
+    }
+    const reason = error.response ? 'HTTP ' + error.response.status : 'Network unavailable'
+    showNotification('Could not ' + action + '. ' + reason + '. Please try again.', 'error')
   }
 
   const handleNameChange = (event) => {
@@ -89,18 +106,9 @@ const App = () => {
       return
     }
 
-    axios
-      .delete(`http://localhost:3001/persons/${person.id}`)
-      .then(() => {
-        setPersons(persons.filter((item) => item.id !== person.id))
-      })
-      .catch(() => {
-        showNotification(
-          `Information of ${person.name} has already been removed from server`,
-          'error'
-        )
-        setPersons(persons.filter((item) => item.id !== person.id))
-      })
+    personService.remove(person.id)
+      .then(() => removeFromList(person.id))
+      .catch(error => handleFailure(error, 'delete contact', person))
   }
 
   const addPerson = (event) => {
@@ -126,27 +134,18 @@ const App = () => {
       }
 
       const updatedPerson = { ...existingPerson, number: trimmedNumber }
-      axios
-        .put(`http://localhost:3001/persons/${existingPerson.id}`, updatedPerson)
+      personService.update(existingPerson.id, updatedPerson)
         .then((response) => {
-          setPersons(
-            persons.map((person) =>
-              person.id !== existingPerson.id ? person : response.data
+          setPersons(current =>
+            current.map((person) =>
+              person.id !== existingPerson.id ? person : response
             )
           )
           setNewName('')
           setNewNumber('')
-          showNotification(`Updated ${response.data.name}'s number`, 'success')
+          showNotification(`Updated ${response.name}'s number`, 'success')
         })
-        .catch(() => {
-          showNotification(
-            `Information of ${existingPerson.name} has already been removed from server`,
-            'error'
-          )
-          setPersons(
-            persons.filter((person) => person.id !== existingPerson.id)
-          )
-        })
+        .catch(error => handleFailure(error, 'update contact', existingPerson))
       return
     }
 
@@ -155,20 +154,14 @@ const App = () => {
       number: trimmedNumber,
     }
 
-    axios
-      .post('http://localhost:3001/persons', personObject)
+    personService.create(personObject)
       .then((response) => {
-        setPersons(persons.concat(response.data))
+        setPersons(current => current.concat(response))
         setNewName('')
         setNewNumber('')
-        showNotification(`Added ${response.data.name}`, 'success')
+        showNotification(`Added ${response.name}`, 'success')
       })
-      .catch(() => {
-        showNotification(
-          `Failed to add ${trimmedName} to server`,
-          'error'
-        )
-      })
+      .catch(error => handleFailure(error, 'add contact'))
   }
 
   const personsToShow =
