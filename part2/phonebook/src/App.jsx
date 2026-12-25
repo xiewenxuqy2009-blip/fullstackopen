@@ -31,19 +31,24 @@ const PersonForm = ({
   )
 }
 
-const Person = ({ person }) => {
+const Person = ({ person, onDelete }) => {
   return (
     <p>
-      {person.name} {person.number}
+      {person.name} {person.number}{' '}
+      <button onClick={onDelete}>delete</button>
     </p>
   )
 }
 
-const Persons = ({ persons }) => {
+const Persons = ({ persons, handleDelete }) => {
   return (
     <div>
       {persons.map((person) => (
-        <Person key={person.id} person={person} />
+        <Person
+          key={person.id}
+          person={person}
+          onDelete={() => handleDelete(person)}
+        />
       ))}
     </div>
   )
@@ -104,6 +109,17 @@ const App = () => {
     })
   }
 
+  const handleDelete = (person) => {
+    const confirmed = window.confirm(`Delete ${person.name} ?`)
+    if (!confirmed) {
+      return
+    }
+
+    personService.remove(person.id).then(() => {
+      setPersons(persons.filter((p) => p.id !== person.id))
+    })
+  }
+
   const personsToShow =
     filter.trim() === ''
       ? persons
@@ -126,7 +142,7 @@ const App = () => {
       />
 
       <h3>Numbers</h3>
-      <Persons persons={personsToShow} />
+      <Persons persons={personsToShow} handleDelete={handleDelete} />
     </div>
   )
 }
