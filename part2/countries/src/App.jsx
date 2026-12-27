@@ -1,7 +1,15 @@
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 
-const apiKey = import.meta.env.VITE_WEATHER_API_KEY
+const weatherIcon = code => {
+  if (code === 0) return '☀️'
+  if (code <= 2) return '🌤️'
+  if (code === 3) return '☁️'
+  if (code <= 48) return '🌫️'
+  if (code >= 95) return '⛈️'
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '🌨️'
+  return '🌧️'
+}
 
 const CountryDetail = ({ country }) => {
   const [weather, setWeather] = useState(null)
@@ -11,34 +19,31 @@ const CountryDetail = ({ country }) => {
     : []
 
   const capital = country.capital ? country.capital[0] : null
-  const coords =
-    country.capitalInfo && country.capitalInfo.latlng
-      ? country.capitalInfo.latlng
-      : country.latlng
+  const [lat, lon] = country.capitalInfo?.latlng ?? []
 
   useEffect(() => {
-    if (!apiKey || !coords || coords.length < 2) {
-      setWeather(null)
+    if (!capital || lat == null || lon == null) {
+      setWeather(false)
       return
     }
-
-    const [lat, lon] = coords
-    axios
-      .get('https://api.openweathermap.org/data/2.5/weather', {
-        params: {
-          lat,
-          lon,
-          units: 'metric',
-          appid: apiKey,
-        },
-      })
-      .then((response) => {
-        setWeather(response.data)
-      })
-      .catch(() => {
-        setWeather(null)
-      })
-  }, [country, coords])
+    const controller = new AbortController()
+    setWeather(null)
+    axios.get('https://api.open-meteo.com/v1/forecast', {
+      params: {
+        latitude: lat,
+        longitude: lon,
+        current: 'temperature_2m,wind_speed_10m,weather_code',
+        wind_speed_unit: 'ms',
+      },
+      signal: controller.signal,
+      timeout: 12000,
+    }).then(({ data }) => {
+      if (!controller.signal.aborted) setWeather(data.current || false)
+    }).catch(() => {
+      if (!controller.signal.aborted) setWeather(false)
+    })
+    return () => controller.abort()
+  }, [capital, lat, lon])
 
   return (
     <div>
@@ -59,18 +64,17 @@ const CountryDetail = ({ country }) => {
         width="160"
       />
 
-      {capital && weather && (
-        <div>
+      {capital && (
+        <section>
           <h3>Weather in {capital}</h3>
-          <p>temperature {weather.main.temp} Celsius</p>
-          {weather.weather && weather.weather[0] && (
-            <img
-              src={`https://openweathermap.org/img/wn/${weather.weather[0].icon}@2x.png`}
-              alt={weather.weather[0].description}
-            />
-          )}
-          <p>wind {weather.wind.speed} m/s</p>
-        </div>
+          {weather ? (
+            <>
+              <p>{weatherIcon(weather.weather_code)} temperature {weather.temperature_2m} °C</p>
+              <p>wind {weather.wind_speed_10m} m/s</p>
+            </>
+          ) : <p>{weather === null ? 'Loading weather…' : 'Weather unavailable'}</p>}
+          <a href="https://open-meteo.com/">Weather data by Open-Meteo</a>
+        </section>
       )}
     </div>
   )
@@ -114,7 +118,7 @@ const App = () => {
       </div>
 
       {countryToShow ? (
-        <CountryDetail country={countryToShow} />
+        <CountryDetail key={countryToShow.cca3} country={countryToShow} />
       ) : trimmedQuery === '' ? null : matchedCountries.length > 10 ? (
         <p>Too many matches, specify another filter</p>
       ) : matchedCountries.length > 1 ? (
