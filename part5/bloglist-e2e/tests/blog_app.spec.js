@@ -72,5 +72,24 @@ describe('Blog app', () => {
         .filter({ hasText: 'Playwright Testing Guide Alex' })
       await expect(blogItem).toBeVisible()
     })
+
+    test('a blog can be liked', async ({ page }) => {
+      await createBlog(
+        page,
+        'Blog To Like',
+        'Alex',
+        'https://example.com/like'
+      )
+
+      const blogItem = page
+        .locator('.blog')
+        .filter({ hasText: 'Blog To Like Alex' })
+
+      await blogItem.getByRole('button', { name: 'view' }).click()
+      await expect(blogItem.getByText('likes 0')).toBeVisible()
+
+      await blogItem.getByRole('button', { name: 'like' }).click()
+      await expect(blogItem.getByText('likes 1')).toBeVisible()
+    })
   })
 })
