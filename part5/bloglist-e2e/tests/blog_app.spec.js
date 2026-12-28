@@ -91,5 +91,28 @@ describe('Blog app', () => {
       await blogItem.getByRole('button', { name: 'like' }).click()
       await expect(blogItem.getByText('likes 1')).toBeVisible()
     })
+
+    test('the creator can delete a blog', async ({ page }) => {
+      await createBlog(
+        page,
+        'Blog To Delete',
+        'Alex',
+        'https://example.com/delete'
+      )
+
+      const blogItem = page
+        .locator('.blog')
+        .filter({ hasText: 'Blog To Delete Alex' })
+
+      await blogItem.getByRole('button', { name: 'view' }).click()
+
+      page.once('dialog', async (dialog) => {
+        await dialog.accept()
+      })
+
+      await blogItem.getByRole('button', { name: 'remove' }).click()
+
+      await expect(blogItem).toHaveCount(0)
+    })
   })
 })
