@@ -77,6 +77,17 @@ describe('GET /api/blogs', () => {
       assert.strictEqual(blog.__v, undefined)
     })
   })
+
+  test('blogs include populated creator info without passwordHash', async () => {
+    const response = await api.get('/api/blogs')
+
+    response.body.forEach((blog) => {
+      assert.strictEqual(blog.user.username, testUser.username)
+      assert.strictEqual(blog.user.name, testUser.name)
+      assert.strictEqual(blog.user.id, testUser.id)
+      assert.strictEqual(blog.user.passwordHash, undefined)
+    })
+  })
 })
 
 describe('POST /api/blogs', () => {
@@ -281,6 +292,19 @@ describe('DELETE /api/blogs/:id', () => {
 
     await api
       .delete(`/api/blogs/${blogToDelete.id}`)
+      .expect(401)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, blogsAtStart.length)
+  })
+
+  test('fails with status code 401 if token is invalid', async () => {
+    const blogsAtStart = await Blog.find({})
+    const blogToDelete = blogsAtStart[0]
+
+    await api
+      .delete(`/api/blogs/${blogToDelete.id}`)
+      .set('Authorization', 'Bearer invalidtoken')
       .expect(401)
 
     const blogsAtEnd = await Blog.find({})
