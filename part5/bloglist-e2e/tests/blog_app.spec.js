@@ -15,6 +15,19 @@ const createBlog = async (page, title, author, url) => {
   await page.locator('.blog').filter({ hasText: `${title} ${author}` }).waitFor()
 }
 
+const likeBlog = async (page, title, author, times) => {
+  const blogItem = page
+    .locator('.blog')
+    .filter({ hasText: `${title} ${author}` })
+
+  await blogItem.getByRole('button', { name: 'view' }).click()
+
+  for (let i = 1; i <= times; i += 1) {
+    await blogItem.getByRole('button', { name: 'like' }).click()
+    await expect(blogItem.getByText(`likes ${i}`)).toBeVisible()
+  }
+}
+
 describe('Blog app', () => {
   beforeEach(async ({ page, request }) => {
     await request.post('/api/testing/reset')
@@ -148,6 +161,22 @@ describe('Blog app', () => {
         .filter({ hasText: 'Alice Private Blog Alice' })
       await blogForBob.getByRole('button', { name: 'view' }).click()
       await expect(blogForBob.getByRole('button', { name: 'remove' })).toHaveCount(0)
+    })
+
+    test('blogs are arranged in the order according to the likes', async ({ page }) => {
+      await createBlog(page, 'Blog A', 'Alice', 'https://example.com/a')
+      await createBlog(page, 'Blog B', 'Bob', 'https://example.com/b')
+      await createBlog(page, 'Blog C', 'Charlie', 'https://example.com/c')
+
+      await likeBlog(page, 'Blog A', 'Alice', 1)
+      await likeBlog(page, 'Blog B', 'Bob', 3)
+      await likeBlog(page, 'Blog C', 'Charlie', 2)
+
+      const blogs = page.locator('.blog')
+      await expect(blogs).toHaveCount(3)
+      await expect(blogs.nth(0)).toContainText('Blog B Bob')
+      await expect(blogs.nth(1)).toContainText('Blog C Charlie')
+      await expect(blogs.nth(2)).toContainText('Blog A Alice')
     })
   })
 })
