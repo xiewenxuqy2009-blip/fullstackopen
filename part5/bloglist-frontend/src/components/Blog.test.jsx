@@ -1,5 +1,6 @@
 import { describe, test, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Blog from './Blog'
 
 afterEach(() => {
@@ -27,5 +28,16 @@ describe('<Blog />', () => {
     expect(screen.queryByText(blog.url, { exact: false })).toBeNull()
     expect(screen.queryByText('likes', { exact: false })).toBeNull()
     expect(screen.queryByText(String(blog.likes), { exact: false })).toBeNull()
+  })
+
+  test('renders url and likes when the view button is clicked', async () => {
+    render(<Blog blog={blog} />)
+
+    const user = userEvent.setup()
+    const viewButton = screen.getByText('view')
+    await user.click(viewButton)
+
+    expect(screen.getByText(blog.url, { exact: false })).toBeDefined()
+    expect(screen.getByText(`likes ${blog.likes}`, { exact: false })).toBeDefined()
   })
 })
