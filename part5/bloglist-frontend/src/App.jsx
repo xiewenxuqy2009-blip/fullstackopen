@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import Blog from './components/Blog'
+import BlogForm from './components/BlogForm'
 import Notification from './components/Notification'
 import Togglable from './components/Togglable'
 import blogService from './services/blogs'
@@ -12,9 +13,6 @@ const App = () => {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [user, setUser] = useState(null)
-  const [title, setTitle] = useState('')
-  const [author, setAuthor] = useState('')
-  const [url, setUrl] = useState('')
   const [notification, setNotification] = useState(null)
   const notificationTimerRef = useRef(null)
   const blogFormRef = useRef()
@@ -86,28 +84,21 @@ const App = () => {
     setUser(null)
   }
 
-  const handleCreateBlog = async (event) => {
-    event.preventDefault()
-
+  const addBlog = async (blogObject) => {
     try {
-      const createdBlog = await blogService.create({
-        title,
-        author,
-        url,
-      })
+      const createdBlog = await blogService.create(blogObject)
       setBlogs((prevBlogs) => prevBlogs.concat(createdBlog))
-      setTitle('')
-      setAuthor('')
-      setUrl('')
       blogFormRef.current.toggleVisibility()
       showNotification(
         `a new blog ${createdBlog.title} by ${createdBlog.author} added`,
         'success'
       )
+      return true
     } catch (error) {
       const errorMessage =
         error.response?.data?.error || 'failed to create blog'
       showNotification(errorMessage, 'error')
+      return false
     }
   }
 
@@ -155,43 +146,7 @@ const App = () => {
           </p>
 
           <Togglable buttonLabel="create new blog" ref={blogFormRef}>
-            <h2>create new</h2>
-            <form onSubmit={handleCreateBlog}>
-              <div>
-                <label>
-                  title:
-                  <input
-                    type="text"
-                    value={title}
-                    name="Title"
-                    onChange={({ target }) => setTitle(target.value)}
-                  />
-                </label>
-              </div>
-              <div>
-                <label>
-                  author:
-                  <input
-                    type="text"
-                    value={author}
-                    name="Author"
-                    onChange={({ target }) => setAuthor(target.value)}
-                  />
-                </label>
-              </div>
-              <div>
-                <label>
-                  url:
-                  <input
-                    type="text"
-                    value={url}
-                    name="Url"
-                    onChange={({ target }) => setUrl(target.value)}
-                  />
-                </label>
-              </div>
-              <button type="submit">create</button>
-            </form>
+            <BlogForm createBlog={addBlog} />
           </Togglable>
 
           {blogs.map((blog) => (
