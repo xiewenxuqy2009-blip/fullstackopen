@@ -16,8 +16,36 @@ const favoriteBlog = (blogs) => {
   )
 }
 
+const mostBlogs = (blogs) => {
+  if (blogs.length === 0) {
+    return null
+  }
+
+  const authorCounts = {}
+
+  blogs.forEach((blog) => {
+    authorCounts[blog.author] = (authorCounts[blog.author] || 0) + 1
+  })
+
+  let topAuthor = null
+  let maxBlogs = 0
+
+  Object.entries(authorCounts).forEach(([author, count]) => {
+    if (count > maxBlogs) {
+      topAuthor = author
+      maxBlogs = count
+    }
+  })
+
+  return {
+    author: topAuthor,
+    blogs: maxBlogs,
+  }
+}
+
 module.exports = {
   dummy,
   totalLikes,
   favoriteBlog,
+  mostBlogs,
 }
