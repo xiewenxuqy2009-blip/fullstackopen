@@ -1,9 +1,11 @@
 const { test, after, beforeEach, describe } = require('node:test')
 const assert = require('node:assert')
+const bcrypt = require('bcrypt')
 const mongoose = require('mongoose')
 const supertest = require('supertest')
 const app = require('../app')
 const Blog = require('../models/blog')
+const User = require('../models/user')
 
 const api = supertest(app)
 
@@ -22,9 +24,34 @@ const initialBlogs = [
   },
 ]
 
+let authToken = null
+let testUser = null
+
 beforeEach(async () => {
+  await User.init()
+  await User.deleteMany({})
   await Blog.deleteMany({})
-  await Blog.insertMany(initialBlogs)
+
+  const passwordHash = await bcrypt.hash('sekret', 10)
+  testUser = new User({
+    username: 'root',
+    name: 'Superuser',
+    passwordHash,
+  })
+  await testUser.save()
+
+  const blogObjects = initialBlogs.map(
+    (blog) => new Blog({ ...blog, user: testUser._id })
+  )
+  const savedBlogs = await Blog.insertMany(blogObjects)
+  testUser.blogs = savedBlogs.map((blog) => blog._id)
+  await testUser.save()
+
+  const loginResponse = await api
+    .post('/api/login')
+    .send({ username: 'root', password: 'sekret' })
+
+  authToken = loginResponse.body.token
 })
 
 describe('GET /api/blogs', () => {
@@ -53,7 +80,7 @@ describe('GET /api/blogs', () => {
 })
 
 describe('POST /api/blogs', () => {
-  test('a valid blog can be added', async () => {
+  test('a valid blog can be added with a valid token', async () => {
     const blogsAtStart = await Blog.find({})
 
     const newBlog = {
@@ -63,11 +90,14 @@ describe('POST /api/blogs', () => {
       likes: 10,
     }
 
-    await api
+    const response = await api
       .post('/api/blogs')
+      .set('Authorization', `Bearer ${authToken}`)
       .send(newBlog)
       .expect(201)
       .expect('Content-Type', /application\/json/)
+
+    assert.strictEqual(response.body.user.toString(), testUser.id)
 
     const blogsAtEnd = await Blog.find({})
     assert.strictEqual(blogsAtEnd.length, blogsAtStart.length + 1)
@@ -85,6 +115,7 @@ describe('POST /api/blogs', () => {
 
     const response = await api
       .post('/api/blogs')
+      .set('Authorization', `Bearer ${authToken}`)
       .send(newBlog)
       .expect(201)
       .expect('Content-Type', /application\/json/)
@@ -101,6 +132,7 @@ describe('POST /api/blogs', () => {
 
     await api
       .post('/api/blogs')
+      .set('Authorization', `Bearer ${authToken}`)
       .send(newBlog)
       .expect(400)
 
@@ -117,8 +149,44 @@ describe('POST /api/blogs', () => {
 
     await api
       .post('/api/blogs')
+      .set('Authorization', `Bearer ${authToken}`)
       .send(newBlog)
       .expect(400)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, initialBlogs.length)
+  })
+
+  test('fails with status code 401 if token is missing', async () => {
+    const newBlog = {
+      title: 'Unauthorized Blog',
+      author: 'Alex',
+      url: 'https://example.com/unauth',
+      likes: 1,
+    }
+
+    await api
+      .post('/api/blogs')
+      .send(newBlog)
+      .expect(401)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, initialBlogs.length)
+  })
+
+  test('fails with status code 401 if token is invalid', async () => {
+    const newBlog = {
+      title: 'Invalid Token Blog',
+      author: 'Alex',
+      url: 'https://example.com/invalid-token',
+      likes: 1,
+    }
+
+    await api
+      .post('/api/blogs')
+      .set('Authorization', 'Bearer invalidtoken')
+      .send(newBlog)
+      .expect(401)
 
     const blogsAtEnd = await Blog.find({})
     assert.strictEqual(blogsAtEnd.length, initialBlogs.length)
