@@ -20,9 +20,16 @@ describe('Blog app', () => {
     await request.post('/api/testing/reset')
     await request.post('/api/users', {
       data: {
-        name: 'Alex Test',
-        username: 'alex',
-        password: 'password123',
+        name: 'Alice',
+        username: 'alice',
+        password: 'alice123',
+      },
+    })
+    await request.post('/api/users', {
+      data: {
+        name: 'Bob',
+        username: 'bob',
+        password: 'bob123',
       },
     })
 
@@ -38,38 +45,38 @@ describe('Blog app', () => {
 
   describe('Login', () => {
     test('succeeds with correct credentials', async ({ page }) => {
-      await loginWith(page, 'alex', 'password123')
+      await loginWith(page, 'alice', 'alice123')
 
-      await expect(page.getByText('Alex Test logged in')).toBeVisible()
+      await expect(page.getByText('Alice logged in')).toBeVisible()
     })
 
     test('fails with wrong credentials', async ({ page }) => {
-      await loginWith(page, 'alex', 'wrongpassword')
+      await loginWith(page, 'alice', 'wrongpassword')
 
       const errorDiv = page.locator('.error')
       await expect(errorDiv).toContainText('wrong username or password')
       await expect(errorDiv).toHaveCSS('color', 'rgb(255, 0, 0)')
-      await expect(page.getByText('Alex Test logged in')).not.toBeVisible()
+      await expect(page.getByText('Alice logged in')).not.toBeVisible()
     })
   })
 
   describe('When logged in', () => {
     beforeEach(async ({ page }) => {
-      await loginWith(page, 'alex', 'password123')
-      await expect(page.getByText('Alex Test logged in')).toBeVisible()
+      await loginWith(page, 'alice', 'alice123')
+      await expect(page.getByText('Alice logged in')).toBeVisible()
     })
 
     test('a new blog can be created', async ({ page }) => {
       await createBlog(
         page,
         'Playwright Testing Guide',
-        'Alex',
+        'Alice',
         'https://example.com/playwright'
       )
 
       const blogItem = page
         .locator('.blog')
-        .filter({ hasText: 'Playwright Testing Guide Alex' })
+        .filter({ hasText: 'Playwright Testing Guide Alice' })
       await expect(blogItem).toBeVisible()
     })
 
@@ -77,13 +84,13 @@ describe('Blog app', () => {
       await createBlog(
         page,
         'Blog To Like',
-        'Alex',
+        'Alice',
         'https://example.com/like'
       )
 
       const blogItem = page
         .locator('.blog')
-        .filter({ hasText: 'Blog To Like Alex' })
+        .filter({ hasText: 'Blog To Like Alice' })
 
       await blogItem.getByRole('button', { name: 'view' }).click()
       await expect(blogItem.getByText('likes 0')).toBeVisible()
@@ -96,13 +103,13 @@ describe('Blog app', () => {
       await createBlog(
         page,
         'Blog To Delete',
-        'Alex',
+        'Alice',
         'https://example.com/delete'
       )
 
       const blogItem = page
         .locator('.blog')
-        .filter({ hasText: 'Blog To Delete Alex' })
+        .filter({ hasText: 'Blog To Delete Alice' })
 
       await blogItem.getByRole('button', { name: 'view' }).click()
 
@@ -113,6 +120,34 @@ describe('Blog app', () => {
       await blogItem.getByRole('button', { name: 'remove' }).click()
 
       await expect(blogItem).toHaveCount(0)
+    })
+
+    test('only the creator sees the remove button', async ({ page }) => {
+      await createBlog(
+        page,
+        'Alice Private Blog',
+        'Alice',
+        'https://example.com/alice'
+      )
+
+      const blogItem = page
+        .locator('.blog')
+        .filter({ hasText: 'Alice Private Blog Alice' })
+
+      await blogItem.getByRole('button', { name: 'view' }).click()
+      await expect(blogItem.getByRole('button', { name: 'remove' })).toBeVisible()
+
+      await page.getByRole('button', { name: 'logout' }).click()
+      await expect(page.getByText('Log in to application')).toBeVisible()
+
+      await loginWith(page, 'bob', 'bob123')
+      await expect(page.getByText('Bob logged in')).toBeVisible()
+
+      const blogForBob = page
+        .locator('.blog')
+        .filter({ hasText: 'Alice Private Blog Alice' })
+      await blogForBob.getByRole('button', { name: 'view' }).click()
+      await expect(blogForBob.getByRole('button', { name: 'remove' })).toHaveCount(0)
     })
   })
 })
