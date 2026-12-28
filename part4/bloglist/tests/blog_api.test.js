@@ -40,6 +40,16 @@ describe('GET /api/blogs', () => {
 
     assert.strictEqual(response.body.length, initialBlogs.length)
   })
+
+  test('unique identifier property of blog posts is named id', async () => {
+    const response = await api.get('/api/blogs')
+
+    response.body.forEach((blog) => {
+      assert.ok(blog.id)
+      assert.strictEqual(blog._id, undefined)
+      assert.strictEqual(blog.__v, undefined)
+    })
+  })
 })
 
 after(async () => {
