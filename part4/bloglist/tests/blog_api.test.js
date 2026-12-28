@@ -75,6 +75,22 @@ describe('POST /api/blogs', () => {
     const titles = blogsAtEnd.map((blog) => blog.title)
     assert.ok(titles.includes('Learning JavaScript'))
   })
+
+  test('if likes property is missing, it defaults to 0', async () => {
+    const newBlog = {
+      title: 'Learning Express',
+      author: 'Alex',
+      url: 'https://example.com/express',
+    }
+
+    const response = await api
+      .post('/api/blogs')
+      .send(newBlog)
+      .expect(201)
+      .expect('Content-Type', /application\/json/)
+
+    assert.strictEqual(response.body.likes, 0)
+  })
 })
 
 after(async () => {
