@@ -15,8 +15,10 @@ usersRouter.post('/', async (request, response, next) => {
   try {
     const { username, name, password } = request.body
 
-    if (!password) {
-      return response.status(400).json({ error: 'password is required' })
+    if (typeof password !== 'string' || password.length < 3) {
+      return response.status(400).json({
+        error: 'password must be at least 3 characters long',
+      })
     }
 
     const saltRounds = 10
