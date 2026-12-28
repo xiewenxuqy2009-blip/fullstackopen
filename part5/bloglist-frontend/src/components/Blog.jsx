@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import {
+  BlogDetailCard,
+  SectionTitle,
+  BlogUrlLink,
+  LikesRow,
+  CreatorLine,
+  ActionsRow,
+  PrimaryButton,
+  DangerButton,
+} from './StyledUI'
 
 const Blog = ({ blog, handleLike, handleDelete, currentUser }) => {
-  const [showDetails, setShowDetails] = useState(false)
-
-  const blogStyle = {
-    paddingTop: 10,
-    paddingLeft: 2,
-    border: 'solid',
-    borderWidth: 1,
-    marginBottom: 5,
+  if (!blog) {
+    return <BlogDetailCard>Blog not found</BlogDetailCard>
   }
 
   const isOwner = Boolean(
@@ -19,36 +22,30 @@ const Blog = ({ blog, handleLike, handleDelete, currentUser }) => {
   )
 
   return (
-    <div className="blog" style={blogStyle}>
-      <div>
-        {blog.title} {blog.author}{' '}
-        <button
-          type="button"
-          onClick={() => setShowDetails((prev) => !prev)}
-        >
-          {showDetails ? 'hide' : 'view'}
-        </button>
-      </div>
-      {showDetails && (
-        <div className="blog-details">
-          <div>{blog.url}</div>
-          <div>
-            likes {blog.likes}{' '}
-            <button type="button" onClick={() => handleLike(blog)}>
-              like
-            </button>
-          </div>
-          <div>{blog.user?.name || blog.user?.username}</div>
-          {isOwner && (
-            <div>
-              <button type="button" onClick={() => handleDelete(blog)}>
-                remove
-              </button>
-            </div>
-          )}
-        </div>
+    <BlogDetailCard className="blog-detail">
+      <SectionTitle>
+        {blog.title} {blog.author}
+      </SectionTitle>
+      <BlogUrlLink href={blog.url} target="_blank" rel="noopener noreferrer">
+        {blog.url}
+      </BlogUrlLink>
+      <LikesRow>
+        <span>likes {blog.likes}</span>
+        {currentUser && (
+          <PrimaryButton type="button" onClick={() => handleLike(blog)}>
+            like
+          </PrimaryButton>
+        )}
+      </LikesRow>
+      <CreatorLine>added by {blog.user?.name || blog.user?.username}</CreatorLine>
+      {isOwner && (
+        <ActionsRow>
+          <DangerButton type="button" onClick={() => handleDelete(blog)}>
+            remove
+          </DangerButton>
+        </ActionsRow>
       )}
-    </div>
+    </BlogDetailCard>
   )
 }
 

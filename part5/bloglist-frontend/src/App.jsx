@@ -1,10 +1,27 @@
 import { useState, useEffect, useRef } from 'react'
-import { Routes, Route, Link, Navigate, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate, useMatch } from 'react-router-dom'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
 import LoginForm from './components/LoginForm'
 import Notification from './components/Notification'
-import Togglable from './components/Togglable'
+import {
+  GlobalStyle,
+  PageContainer,
+  MainContent,
+  NavBar,
+  NavLinks,
+  NavLink,
+  NavUserArea,
+  NavUserText,
+  SecondaryButton,
+  SectionTitle,
+  BlogList,
+  BlogListItem,
+  BlogItemLink,
+  LikesBadge,
+  BackLink,
+  EmptyState,
+} from './components/StyledUI'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
@@ -15,8 +32,8 @@ const App = () => {
   const [user, setUser] = useState(null)
   const [notification, setNotification] = useState(null)
   const notificationTimerRef = useRef(null)
-  const blogFormRef = useRef()
   const navigate = useNavigate()
+  const match = useMatch('/blogs/:id')
 
   useEffect(() => {
     blogService.getAll().then((initialBlogs) => {
@@ -100,11 +117,11 @@ const App = () => {
               },
             }
       setBlogs((prevBlogs) => prevBlogs.concat(blogWithUser))
-      blogFormRef.current.toggleVisibility()
       showNotification(
         `a new blog ${createdBlog.title} by ${createdBlog.author} added`,
         'success'
       )
+      navigate('/')
       return true
     } catch (error) {
       const errorMessage =
@@ -155,6 +172,7 @@ const App = () => {
         `removed blog ${blog.title} by ${blog.author}`,
         'success'
       )
+      navigate('/')
     } catch (error) {
       const errorMessage =
         error.response?.data?.error || 'failed to remove blog'
@@ -163,68 +181,97 @@ const App = () => {
   }
 
   const sortedBlogs = [...blogs].sort((a, b) => (b.likes || 0) - (a.likes || 0))
-
-  const navLinkStyle = {
-    paddingRight: 10,
-  }
+  const matchedBlog = match
+    ? blogs.find((blog) => blog.id === match.params.id)
+    : null
 
   return (
-    <div>
-      <nav>
-        <Link style={navLinkStyle} to="/">
-          blogs
-        </Link>
-        {user ? (
-          <span>
-            {user.name || user.username} logged in{' '}
-            <button type="button" onClick={handleLogout}>
-              logout
-            </button>
-          </span>
-        ) : (
-          <Link style={navLinkStyle} to="/login">
-            login
-          </Link>
-        )}
-      </nav>
-
-      <Notification notification={notification} />
-
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <div>
-              <h2>blogs</h2>
-              {user && (
-                <Togglable buttonLabel="create new blog" ref={blogFormRef}>
-                  <BlogForm createBlog={addBlog} />
-                </Togglable>
-              )}
-              {sortedBlogs.map((blog) => (
-                <Blog
-                  key={blog.id}
-                  blog={blog}
-                  handleLike={handleLike}
-                  handleDelete={handleDelete}
-                  currentUser={user}
-                />
-              ))}
-            </div>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            user ? (
-              <Navigate replace to="/" />
+    <>
+      <GlobalStyle />
+      <PageContainer>
+        <NavBar>
+          <NavLinks>
+            <NavLink to="/">blogs</NavLink>
+            {user && <NavLink to="/create">create new</NavLink>}
+          </NavLinks>
+          <NavUserArea>
+            {user ? (
+              <>
+                <NavUserText>{user.name || user.username} logged in</NavUserText>
+                <SecondaryButton type="button" onClick={handleLogout}>
+                  logout
+                </SecondaryButton>
+              </>
             ) : (
-              <LoginForm onLogin={handleLogin} />
-            )
-          }
-        />
-      </Routes>
-    </div>
+              <NavLink to="/login">login</NavLink>
+            )}
+          </NavUserArea>
+        </NavBar>
+
+        <Notification notification={notification} />
+
+        <MainContent>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <div>
+                  <SectionTitle>blogs</SectionTitle>
+                  {sortedBlogs.length === 0 ? (
+                    <EmptyState>No blogs yet.</EmptyState>
+                  ) : (
+                    <BlogList>
+                      {sortedBlogs.map((blog) => (
+                        <BlogListItem key={blog.id} className="blog">
+                          <BlogItemLink to={`/blogs/${blog.id}`}>
+                            {blog.title} {blog.author}
+                          </BlogItemLink>
+                          <LikesBadge>{blog.likes} likes</LikesBadge>
+                        </BlogListItem>
+                      ))}
+                    </BlogList>
+                  )}
+                </div>
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                user ? (
+                  <Navigate replace to="/" />
+                ) : (
+                  <LoginForm onLogin={handleLogin} />
+                )
+              }
+            />
+            <Route
+              path="/create"
+              element={
+                user ? (
+                  <BlogForm createBlog={addBlog} />
+                ) : (
+                  <Navigate replace to="/login" />
+                )
+              }
+            />
+            <Route
+              path="/blogs/:id"
+              element={
+                <div>
+                  <BackLink to="/">back to blogs</BackLink>
+                  <Blog
+                    blog={matchedBlog}
+                    handleLike={handleLike}
+                    handleDelete={handleDelete}
+                    currentUser={user}
+                  />
+                </div>
+              }
+            />
+          </Routes>
+        </MainContent>
+      </PageContainer>
+    </>
   )
 }
 

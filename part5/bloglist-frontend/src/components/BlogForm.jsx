@@ -1,4 +1,13 @@
 import { useState } from 'react'
+import {
+  FormCard,
+  SectionTitle,
+  Form,
+  FieldGroup,
+  FieldLabel,
+  TextInput,
+  PrimaryButton,
+} from './StyledUI'
 
 const BlogForm = ({ createBlog }) => {
   const [title, setTitle] = useState('')
@@ -22,45 +31,45 @@ const BlogForm = ({ createBlog }) => {
   }
 
   return (
-    <div>
-      <h2>create new</h2>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>
+    <FormCard>
+      <SectionTitle>create new</SectionTitle>
+      <Form onSubmit={handleSubmit}>
+        <FieldGroup>
+          <FieldLabel>
             title:
-            <input
+            <TextInput
               type="text"
               value={title}
               name="Title"
               onChange={({ target }) => setTitle(target.value)}
             />
-          </label>
-        </div>
-        <div>
-          <label>
+          </FieldLabel>
+        </FieldGroup>
+        <FieldGroup>
+          <FieldLabel>
             author:
-            <input
+            <TextInput
               type="text"
               value={author}
               name="Author"
               onChange={({ target }) => setAuthor(target.value)}
             />
-          </label>
-        </div>
-        <div>
-          <label>
+          </FieldLabel>
+        </FieldGroup>
+        <FieldGroup>
+          <FieldLabel>
             url:
-            <input
+            <TextInput
               type="text"
               value={url}
               name="Url"
               onChange={({ target }) => setUrl(target.value)}
             />
-          </label>
-        </div>
-        <button type="submit">create</button>
-      </form>
-    </div>
+          </FieldLabel>
+        </FieldGroup>
+        <PrimaryButton type="submit">create</PrimaryButton>
+      </Form>
+    </FormCard>
   )
 }
 

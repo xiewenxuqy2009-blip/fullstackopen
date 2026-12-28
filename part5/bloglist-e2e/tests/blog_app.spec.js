@@ -1,17 +1,21 @@
 const { test, expect, beforeEach, describe } = require('@playwright/test')
 
 const loginWith = async (page, username, password) => {
+  await page.getByRole('link', { name: 'login' }).click()
+  await expect(page).toHaveURL(/\/login$/)
   await page.getByLabel('username').fill(username)
   await page.getByLabel('password').fill(password)
   await page.getByRole('button', { name: 'login' }).click()
 }
 
 const createBlog = async (page, title, author, url) => {
-  await page.getByRole('button', { name: 'create new blog' }).click()
+  await page.getByRole('link', { name: 'create new' }).click()
+  await expect(page).toHaveURL(/\/create$/)
   await page.getByLabel(/title/i).fill(title)
   await page.getByLabel(/author/i).fill(author)
   await page.getByLabel(/url/i).fill(url)
   await page.getByRole('button', { name: 'create', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
   await page.locator('.blog').filter({ hasText: `${title} ${author}` }).waitFor()
 }
 
@@ -20,36 +24,50 @@ const likeBlog = async (page, title, author, times) => {
     .locator('.blog')
     .filter({ hasText: `${title} ${author}` })
 
-  await blogItem.getByRole('button', { name: 'view' }).click()
+  await blogItem.getByRole('link', { name: `${title} ${author}` }).click()
+  await expect(page).toHaveURL(/\/blogs\//)
 
   for (let i = 1; i <= times; i += 1) {
-    await blogItem.getByRole('button', { name: 'like' }).click()
-    await expect(blogItem.getByText(`likes ${i}`)).toBeVisible()
+    await page.getByRole('button', { name: 'like' }).click()
+    await expect(page.getByText(`likes ${i}`)).toBeVisible()
   }
+
+  await page.getByRole('link', { name: 'blogs', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
 }
 
 describe('Blog app', () => {
   beforeEach(async ({ page, request }) => {
-    await request.post('/api/testing/reset')
-    await request.post('/api/users', {
+    const resetRes = await request.post('/api/testing/reset')
+    expect(resetRes.ok()).toBeTruthy()
+
+    const aliceRes = await request.post('/api/users', {
       data: {
         name: 'Alice',
         username: 'alice',
         password: 'alice123',
       },
     })
-    await request.post('/api/users', {
+    expect(aliceRes.ok()).toBeTruthy()
+
+    const bobRes = await request.post('/api/users', {
       data: {
         name: 'Bob',
         username: 'bob',
         password: 'bob123',
       },
     })
+    expect(bobRes.ok()).toBeTruthy()
 
     await page.goto('/')
   })
 
-  test('Login form is shown', async ({ page }) => {
+  test('front page shows blogs list and login link, and login page shows login form', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'blogs' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'login' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'login' }).click()
+    await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByText('Log in to application')).toBeVisible()
     await expect(page.getByLabel('username')).toBeVisible()
     await expect(page.getByLabel('password')).toBeVisible()
@@ -57,10 +75,15 @@ describe('Blog app', () => {
   })
 
   describe('Login', () => {
-    test('succeeds with correct credentials', async ({ page }) => {
+    test('succeeds with correct credentials and redirects to home, and logout works', async ({ page }) => {
       await loginWith(page, 'alice', 'alice123')
 
+      await expect(page).toHaveURL(/\/$/)
       await expect(page.getByText('Alice logged in')).toBeVisible()
+
+      await page.getByRole('button', { name: 'logout' }).click()
+      await expect(page).toHaveURL(/\/$/)
+      await expect(page.getByRole('link', { name: 'login' })).toBeVisible()
     })
 
     test('fails with wrong credentials', async ({ page }) => {
@@ -73,13 +96,34 @@ describe('Blog app', () => {
     })
   })
 
+  describe('Unauthenticated user', () => {
+    test('can view a single blog without like or remove buttons', async ({ page }) => {
+      await loginWith(page, 'alice', 'alice123')
+      await createBlog(
+        page,
+        'Public Blog',
+        'Alice',
+        'https://example.com/public'
+      )
+      await page.getByRole('button', { name: 'logout' }).click()
+      await expect(page.getByRole('link', { name: 'login' })).toBeVisible()
+
+      await page.getByRole('link', { name: 'Public Blog Alice' }).click()
+      await expect(page).toHaveURL(/\/blogs\//)
+      await expect(page.getByText('https://example.com/public')).toBeVisible()
+      await expect(page.getByText('likes 0')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'like' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'remove' })).toHaveCount(0)
+    })
+  })
+
   describe('When logged in', () => {
     beforeEach(async ({ page }) => {
       await loginWith(page, 'alice', 'alice123')
       await expect(page.getByText('Alice logged in')).toBeVisible()
     })
 
-    test('a new blog can be created', async ({ page }) => {
+    test('a new blog can be created via /create and redirects to blog list', async ({ page }) => {
       await createBlog(
         page,
         'Playwright Testing Guide',
@@ -93,7 +137,7 @@ describe('Blog app', () => {
       await expect(blogItem).toBeVisible()
     })
 
-    test('a blog can be liked', async ({ page }) => {
+    test('a blog can be liked on its single blog view', async ({ page }) => {
       await createBlog(
         page,
         'Blog To Like',
@@ -101,18 +145,15 @@ describe('Blog app', () => {
         'https://example.com/like'
       )
 
-      const blogItem = page
-        .locator('.blog')
-        .filter({ hasText: 'Blog To Like Alice' })
+      await page.getByRole('link', { name: 'Blog To Like Alice' }).click()
+      await expect(page).toHaveURL(/\/blogs\//)
+      await expect(page.getByText('likes 0')).toBeVisible()
 
-      await blogItem.getByRole('button', { name: 'view' }).click()
-      await expect(blogItem.getByText('likes 0')).toBeVisible()
-
-      await blogItem.getByRole('button', { name: 'like' }).click()
-      await expect(blogItem.getByText('likes 1')).toBeVisible()
+      await page.getByRole('button', { name: 'like' }).click()
+      await expect(page.getByText('likes 1')).toBeVisible()
     })
 
-    test('the creator can delete a blog', async ({ page }) => {
+    test('the creator can delete a blog and is redirected to blog list', async ({ page }) => {
       await createBlog(
         page,
         'Blog To Delete',
@@ -120,22 +161,23 @@ describe('Blog app', () => {
         'https://example.com/delete'
       )
 
-      const blogItem = page
-        .locator('.blog')
-        .filter({ hasText: 'Blog To Delete Alice' })
-
-      await blogItem.getByRole('button', { name: 'view' }).click()
+      await page.getByRole('link', { name: 'Blog To Delete Alice' }).click()
+      await expect(page).toHaveURL(/\/blogs\//)
 
       page.once('dialog', async (dialog) => {
         await dialog.accept()
       })
 
-      await blogItem.getByRole('button', { name: 'remove' }).click()
+      await page.getByRole('button', { name: 'remove' }).click()
+      await expect(page).toHaveURL(/\/$/)
 
+      const blogItem = page
+        .locator('.blog')
+        .filter({ hasText: 'Blog To Delete Alice' })
       await expect(blogItem).toHaveCount(0)
     })
 
-    test('only the creator sees the remove button', async ({ page }) => {
+    test('only the creator sees the remove button while another user sees only like', async ({ page }) => {
       await createBlog(
         page,
         'Alice Private Blog',
@@ -143,24 +185,21 @@ describe('Blog app', () => {
         'https://example.com/alice'
       )
 
-      const blogItem = page
-        .locator('.blog')
-        .filter({ hasText: 'Alice Private Blog Alice' })
-
-      await blogItem.getByRole('button', { name: 'view' }).click()
-      await expect(blogItem.getByRole('button', { name: 'remove' })).toBeVisible()
+      await page.getByRole('link', { name: 'Alice Private Blog Alice' }).click()
+      await expect(page).toHaveURL(/\/blogs\//)
+      await expect(page.getByRole('button', { name: 'like' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'remove' })).toBeVisible()
 
       await page.getByRole('button', { name: 'logout' }).click()
-      await expect(page.getByText('Log in to application')).toBeVisible()
+      await expect(page.getByRole('link', { name: 'login' })).toBeVisible()
 
       await loginWith(page, 'bob', 'bob123')
       await expect(page.getByText('Bob logged in')).toBeVisible()
 
-      const blogForBob = page
-        .locator('.blog')
-        .filter({ hasText: 'Alice Private Blog Alice' })
-      await blogForBob.getByRole('button', { name: 'view' }).click()
-      await expect(blogForBob.getByRole('button', { name: 'remove' })).toHaveCount(0)
+      await page.getByRole('link', { name: 'Alice Private Blog Alice' }).click()
+      await expect(page).toHaveURL(/\/blogs\//)
+      await expect(page.getByRole('button', { name: 'like' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'remove' })).toHaveCount(0)
     })
 
     test('blogs are arranged in the order according to the likes', async ({ page }) => {

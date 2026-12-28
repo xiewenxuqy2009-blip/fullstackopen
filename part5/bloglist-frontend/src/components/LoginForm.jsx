@@ -1,4 +1,13 @@
 import { useState } from 'react'
+import {
+  FormCard,
+  SectionTitle,
+  Form,
+  FieldGroup,
+  FieldLabel,
+  TextInput,
+  PrimaryButton,
+} from './StyledUI'
 
 const LoginForm = ({ onLogin }) => {
   const [username, setUsername] = useState('')
@@ -19,34 +28,34 @@ const LoginForm = ({ onLogin }) => {
   }
 
   return (
-    <div>
-      <h2>Log in to application</h2>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>
+    <FormCard>
+      <SectionTitle>Log in to application</SectionTitle>
+      <Form onSubmit={handleSubmit}>
+        <FieldGroup>
+          <FieldLabel>
             username
-            <input
+            <TextInput
               type="text"
               value={username}
               name="Username"
               onChange={({ target }) => setUsername(target.value)}
             />
-          </label>
-        </div>
-        <div>
-          <label>
+          </FieldLabel>
+        </FieldGroup>
+        <FieldGroup>
+          <FieldLabel>
             password
-            <input
+            <TextInput
               type="password"
               value={password}
               name="Password"
               onChange={({ target }) => setPassword(target.value)}
             />
-          </label>
-        </div>
-        <button type="submit">login</button>
-      </form>
-    </div>
+          </FieldLabel>
+        </FieldGroup>
+        <PrimaryButton type="submit">login</PrimaryButton>
+      </Form>
+    </FormCard>
   )
 }
 
