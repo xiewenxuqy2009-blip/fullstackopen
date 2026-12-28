@@ -91,6 +91,38 @@ describe('POST /api/blogs', () => {
 
     assert.strictEqual(response.body.likes, 0)
   })
+
+  test('blog without title is not added and returns 400', async () => {
+    const newBlog = {
+      author: 'Alex',
+      url: 'https://example.com/no-title',
+      likes: 3,
+    }
+
+    await api
+      .post('/api/blogs')
+      .send(newBlog)
+      .expect(400)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, initialBlogs.length)
+  })
+
+  test('blog without url is not added and returns 400', async () => {
+    const newBlog = {
+      title: 'Blog without URL',
+      author: 'Alex',
+      likes: 3,
+    }
+
+    await api
+      .post('/api/blogs')
+      .send(newBlog)
+      .expect(400)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, initialBlogs.length)
+  })
 })
 
 after(async () => {
