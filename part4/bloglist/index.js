@@ -1,14 +1,43 @@
-{
-  "name": "bloglist-backend",
-  "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js"
-  },
-  "dependencies": {
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "mongoose": "^8.0.0"
-  }
-}
+require('dotenv').config()
+const express = require('express')
+const mongoose = require('mongoose')
+const Blog = require('./models/blog')
+
+const app = express()
+
+app.use(express.json())
+
+const mongoUrl = process.env.MONGODB_URI
+mongoose.set('strictQuery', false)
+mongoose
+  .connect(mongoUrl)
+  .then(() => {
+    console.log('connected to MongoDB')
+  })
+  .catch((error) => {
+    console.log('error connecting to MongoDB:', error.message)
+  })
+
+app.get('/api/blogs', (request, response, next) => {
+  Blog.find({})
+    .then((blogs) => {
+      response.json(blogs)
+    })
+    .catch((error) => next(error))
+})
+
+app.post('/api/blogs', (request, response, next) => {
+  const blog = new Blog(request.body)
+
+  blog
+    .save()
+    .then((result) => {
+      response.status(201).json(result)
+    })
+    .catch((error) => next(error))
+})
+
+const PORT = process.env.PORT || 3003
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`)
+})
