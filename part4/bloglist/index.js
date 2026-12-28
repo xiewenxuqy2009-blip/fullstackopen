@@ -1,4 +1,4 @@
-require('dotenv').config()
+const { PORT, MONGODB_URI } = require('./utils/config')
 const express = require('express')
 const mongoose = require('mongoose')
 
@@ -21,16 +21,7 @@ blogSchema.set('toJSON', {
 
 const Blog = mongoose.model('Blog', blogSchema)
 
-const mongoUrl = process.env.MONGODB_URI
 mongoose.set('strictQuery', false)
-mongoose
-  .connect(mongoUrl)
-  .then(() => {
-    console.log('connected to MongoDB')
-  })
-  .catch((error) => {
-    console.log('error connecting to MongoDB:', error.message)
-  })
 
 app.use(express.json())
 
@@ -53,7 +44,13 @@ app.post('/api/blogs', (request, response, next) => {
     .catch((error) => next(error))
 })
 
-const PORT = process.env.PORT || 3003
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`)
-})
+mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+  .then(() => {
+    app.listen(PORT, '127.0.0.1', () => {
+      console.log('Server running at http://127.0.0.1:' + PORT)
+    })
+  })
+  .catch(() => {
+    console.error('Database unavailable. Check MongoDB and the selected URI.')
+    process.exitCode = 1
+  })
