@@ -125,6 +125,37 @@ describe('POST /api/blogs', () => {
   })
 })
 
+describe('DELETE /api/blogs/:id', () => {
+  test('succeeds with status code 204 if id is valid', async () => {
+    const blogsAtStart = await Blog.find({})
+    const blogToDelete = blogsAtStart[0]
+
+    await api
+      .delete(`/api/blogs/${blogToDelete.id}`)
+      .expect(204)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, blogsAtStart.length - 1)
+
+    const ids = blogsAtEnd.map((blog) => blog.id)
+    assert.ok(!ids.includes(blogToDelete.id))
+  })
+
+  test('fails with status code 404 if blog does not exist', async () => {
+    const validNonexistingId = new mongoose.Types.ObjectId().toString()
+
+    await api
+      .delete(`/api/blogs/${validNonexistingId}`)
+      .expect(404)
+  })
+
+  test('fails with status code 400 if id is invalid', async () => {
+    await api
+      .delete('/api/blogs/invalid-id')
+      .expect(400)
+  })
+})
+
 after(async () => {
   await mongoose.connection.close()
 })
