@@ -3,6 +3,8 @@ import Blog from './components/Blog'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
+const STORAGE_KEY = 'loggedBlogappUser'
+
 const App = () => {
   const [blogs, setBlogs] = useState([])
   const [username, setUsername] = useState('')
@@ -15,6 +17,18 @@ const App = () => {
     })
   }, [])
 
+  useEffect(() => {
+    const loggedUserJSON = window.localStorage.getItem(STORAGE_KEY)
+    if (loggedUserJSON) {
+      try {
+        const parsedUser = JSON.parse(loggedUserJSON)
+        setUser(parsedUser)
+      } catch {
+        window.localStorage.removeItem(STORAGE_KEY)
+      }
+    }
+  }, [])
+
   const handleLogin = async (event) => {
     event.preventDefault()
 
@@ -23,12 +37,23 @@ const App = () => {
         username,
         password,
       })
-      setUser(loggedInUser)
+      const userData = {
+        token: loggedInUser.token,
+        username: loggedInUser.username,
+        name: loggedInUser.name,
+      }
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(userData))
+      setUser(userData)
       setUsername('')
       setPassword('')
     } catch {
       console.error('Wrong credentials')
     }
+  }
+
+  const handleLogout = () => {
+    window.localStorage.removeItem(STORAGE_KEY)
+    setUser(null)
   }
 
   if (user === null) {
@@ -67,7 +92,12 @@ const App = () => {
   return (
     <div>
       <h2>blogs</h2>
-      <p>{user.name || user.username} logged in</p>
+      <p>
+        {user.name || user.username} logged in{' '}
+        <button type="button" onClick={handleLogout}>
+          logout
+        </button>
+      </p>
       {blogs.map((blog) => (
         <Blog key={blog.id} blog={blog} />
       ))}
