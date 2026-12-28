@@ -20,6 +20,40 @@ blogsRouter.post('/', async (request, response, next) => {
   }
 })
 
+blogsRouter.put('/:id', async (request, response, next) => {
+  try {
+    const { title, author, url, likes } = request.body
+    const updatedFields = {}
+
+    if (title !== undefined) {
+      updatedFields.title = title
+    }
+    if (author !== undefined) {
+      updatedFields.author = author
+    }
+    if (url !== undefined) {
+      updatedFields.url = url
+    }
+    if (likes !== undefined) {
+      updatedFields.likes = likes
+    }
+
+    const updatedBlog = await Blog.findByIdAndUpdate(
+      request.params.id,
+      updatedFields,
+      { returnDocument: 'after', runValidators: true, context: 'query' }
+    )
+
+    if (!updatedBlog) {
+      return response.status(404).end()
+    }
+
+    response.json(updatedBlog)
+  } catch (error) {
+    next(error)
+  }
+})
+
 blogsRouter.delete('/:id', async (request, response, next) => {
   try {
     const deletedBlog = await Blog.findByIdAndDelete(request.params.id)
