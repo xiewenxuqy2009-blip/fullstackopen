@@ -125,6 +125,41 @@ describe('POST /api/blogs', () => {
   })
 })
 
+describe('PUT /api/blogs/:id', () => {
+  test('succeeds in updating likes of an existing blog', async () => {
+    const blogsAtStart = await Blog.find({})
+    const blogToUpdate = blogsAtStart[0]
+    const updatedLikes = blogToUpdate.likes + 10
+
+    const response = await api
+      .put(`/api/blogs/${blogToUpdate.id}`)
+      .send({ likes: updatedLikes })
+      .expect(200)
+      .expect('Content-Type', /application\/json/)
+
+    assert.strictEqual(response.body.likes, updatedLikes)
+
+    const blogInDb = await Blog.findById(blogToUpdate.id)
+    assert.strictEqual(blogInDb.likes, updatedLikes)
+  })
+
+  test('fails with status code 404 if blog does not exist', async () => {
+    const validNonexistingId = new mongoose.Types.ObjectId().toString()
+
+    await api
+      .put(`/api/blogs/${validNonexistingId}`)
+      .send({ likes: 15 })
+      .expect(404)
+  })
+
+  test('fails with status code 400 if id is invalid', async () => {
+    await api
+      .put('/api/blogs/invalid-id')
+      .send({ likes: 15 })
+      .expect(400)
+  })
+})
+
 describe('DELETE /api/blogs/:id', () => {
   test('succeeds with status code 204 if id is valid', async () => {
     const blogsAtStart = await Blog.find({})
