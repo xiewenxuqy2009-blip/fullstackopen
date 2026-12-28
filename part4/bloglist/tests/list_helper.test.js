@@ -1,51 +1,222 @@
-const dummy = (blogs) => {
-  return 1
-}
+const { test, describe } = require('node:test')
+const assert = require('node:assert')
+const listHelper = require('../utils/list_helper')
 
-const totalLikes = (blogs) => {
-  return blogs.reduce((sum, blog) => sum + blog.likes, 0)
-}
+describe('dummy', () => {
+  test('returns one for an empty array', () => {
+    const blogs = []
 
-const favoriteBlog = (blogs) => {
-  if (blogs.length === 0) {
-    return null
-  }
-
-  return blogs.reduce((favorite, blog) =>
-    blog.likes > favorite.likes ? blog : favorite
-  )
-}
-
-const mostBlogs = (blogs) => {
-  if (blogs.length === 0) {
-    return null
-  }
-
-  const authorCounts = {}
-
-  blogs.forEach((blog) => {
-    authorCounts[blog.author] = (authorCounts[blog.author] || 0) + 1
+    const result = listHelper.dummy(blogs)
+    assert.strictEqual(result, 1)
   })
 
-  let topAuthor = null
-  let maxBlogs = 0
+  test('returns one for a non-empty array of blogs', () => {
+    const blogs = [
+      {
+        _id: '5a422aa71b54a676234d17f8',
+        title: 'Go To Statement Considered Harmful',
+        author: 'Edsger W. Dijkstra',
+        url: 'https://homepages.cwi.nl/~storm/teaching/reader/Dijkstra68.pdf',
+        likes: 5,
+        __v: 0,
+      },
+    ]
 
-  Object.entries(authorCounts).forEach(([author, count]) => {
-    if (count > maxBlogs) {
-      topAuthor = author
-      maxBlogs = count
-    }
+    const result = listHelper.dummy(blogs)
+    assert.strictEqual(result, 1)
+  })
+})
+
+describe('total likes', () => {
+  const listWithOneBlog = [
+    {
+      _id: '5a422aa71b54a676234d17f8',
+      title: 'Go To Statement Considered Harmful',
+      author: 'Edsger W. Dijkstra',
+      url: 'https://homepages.cwi.nl/~storm/teaching/reader/Dijkstra68.pdf',
+      likes: 5,
+      __v: 0,
+    },
+  ]
+
+  const listWithMultipleBlogs = [
+    {
+      _id: '5a422a851b54a676234d17f7',
+      title: 'React patterns',
+      author: 'Michael Chan',
+      url: 'https://reactpatterns.com/',
+      likes: 10,
+      __v: 0,
+    },
+    {
+      _id: '5a422aa71b54a676234d17f8',
+      title: 'Go To Statement Considered Harmful',
+      author: 'Edsger W. Dijkstra',
+      url: 'https://homepages.cwi.nl/~storm/teaching/reader/Dijkstra68.pdf',
+      likes: 20,
+      __v: 0,
+    },
+    {
+      _id: '5a422b3a1b54a676234d17f9',
+      title: 'Canonical string reduction',
+      author: 'Edsger W. Dijkstra',
+      url: 'http://www.cs.utexas.edu/~EWD/transcriptions/EWD08xx/EWD808.html',
+      likes: 5,
+      __v: 0,
+    },
+  ]
+
+  test('of empty list is zero', () => {
+    const result = listHelper.totalLikes([])
+    assert.strictEqual(result, 0)
   })
 
-  return {
-    author: topAuthor,
-    blogs: maxBlogs,
-  }
-}
+  test('when list has only one blog, equals the likes of that', () => {
+    const result = listHelper.totalLikes(listWithOneBlog)
+    assert.strictEqual(result, 5)
+  })
 
-module.exports = {
-  dummy,
-  totalLikes,
-  favoriteBlog,
-  mostBlogs,
-}
+  test('of a bigger list is calculated right', () => {
+    const result = listHelper.totalLikes(listWithMultipleBlogs)
+    assert.strictEqual(result, 35)
+  })
+})
+
+describe('favorite blog', () => {
+  const listWithOneBlog = [
+    {
+      _id: '5a422aa71b54a676234d17f8',
+      title: 'Go To Statement Considered Harmful',
+      author: 'Edsger W. Dijkstra',
+      url: 'https://homepages.cwi.nl/~storm/teaching/reader/Dijkstra68.pdf',
+      likes: 5,
+      __v: 0,
+    },
+  ]
+
+  const listWithMultipleBlogs = [
+    {
+      _id: '5a422a851b54a676234d17f7',
+      title: 'React patterns',
+      author: 'Michael Chan',
+      url: 'https://reactpatterns.com/',
+      likes: 7,
+      __v: 0,
+    },
+    {
+      _id: '5a422aa71b54a676234d17f8',
+      title: 'Go To Statement Considered Harmful',
+      author: 'Edsger W. Dijkstra',
+      url: 'https://homepages.cwi.nl/~storm/teaching/reader/Dijkstra68.pdf',
+      likes: 5,
+      __v: 0,
+    },
+    {
+      _id: '5a422b3a1b54a676234d17f9',
+      title: 'Canonical string reduction',
+      author: 'Edsger W. Dijkstra',
+      url: 'http://www.cs.utexas.edu/~EWD/transcriptions/EWD08xx/EWD808.html',
+      likes: 12,
+      __v: 0,
+    },
+  ]
+
+  test('of empty list is null', () => {
+    const result = listHelper.favoriteBlog([])
+    assert.strictEqual(result, null)
+  })
+
+  test('when list has only one blog, equals that blog', () => {
+    const result = listHelper.favoriteBlog(listWithOneBlog)
+    assert.deepStrictEqual(result, listWithOneBlog[0])
+  })
+
+  test('of a bigger list is the one with the most likes', () => {
+    const result = listHelper.favoriteBlog(listWithMultipleBlogs)
+    assert.deepStrictEqual(result, {
+      _id: '5a422b3a1b54a676234d17f9',
+      title: 'Canonical string reduction',
+      author: 'Edsger W. Dijkstra',
+      url: 'http://www.cs.utexas.edu/~EWD/transcriptions/EWD08xx/EWD808.html',
+      likes: 12,
+      __v: 0,
+    })
+  })
+})
+
+describe('most blogs', () => {
+  const listWithOneBlog = [
+    {
+      _id: '5a422aa71b54a676234d17f8',
+      title: 'Go To Statement Considered Harmful',
+      author: 'Alex',
+      url: 'https://example.com/1',
+      likes: 5,
+      __v: 0,
+    },
+  ]
+
+  const listWithMultipleBlogs = [
+    {
+      _id: '1',
+      title: 'Blog 1',
+      author: 'Alex',
+      url: 'https://example.com/1',
+      likes: 7,
+      __v: 0,
+    },
+    {
+      _id: '2',
+      title: 'Blog 2',
+      author: 'Tom',
+      url: 'https://example.com/2',
+      likes: 5,
+      __v: 0,
+    },
+    {
+      _id: '3',
+      title: 'Blog 3',
+      author: 'Alex',
+      url: 'https://example.com/3',
+      likes: 12,
+      __v: 0,
+    },
+    {
+      _id: '4',
+      title: 'Blog 4',
+      author: 'Tom',
+      url: 'https://example.com/4',
+      likes: 10,
+      __v: 0,
+    },
+    {
+      _id: '5',
+      title: 'Blog 5',
+      author: 'Alex',
+      url: 'https://example.com/5',
+      likes: 2,
+      __v: 0,
+    },
+  ]
+
+  test('of empty list is null', () => {
+    const result = listHelper.mostBlogs([])
+    assert.strictEqual(result, null)
+  })
+
+  test('when list has only one blog, equals that author with one blog', () => {
+    const result = listHelper.mostBlogs(listWithOneBlog)
+    assert.deepStrictEqual(result, {
+      author: 'Alex',
+      blogs: 1,
+    })
+  })
+
+  test('of a bigger list returns the author with the most blogs', () => {
+    const result = listHelper.mostBlogs(listWithMultipleBlogs)
+    assert.deepStrictEqual(result, {
+      author: 'Alex',
+      blogs: 3,
+    })
+  })
+})
