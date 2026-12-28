@@ -229,12 +229,13 @@ describe('PUT /api/blogs/:id', () => {
 })
 
 describe('DELETE /api/blogs/:id', () => {
-  test('succeeds with status code 204 if id is valid', async () => {
+  test('succeeds with status code 204 if id is valid and requested by creator', async () => {
     const blogsAtStart = await Blog.find({})
     const blogToDelete = blogsAtStart[0]
 
     await api
       .delete(`/api/blogs/${blogToDelete.id}`)
+      .set('Authorization', `Bearer ${authToken}`)
       .expect(204)
 
     const blogsAtEnd = await Blog.find({})
@@ -242,6 +243,48 @@ describe('DELETE /api/blogs/:id', () => {
 
     const ids = blogsAtEnd.map((blog) => blog.id)
     assert.ok(!ids.includes(blogToDelete.id))
+
+    const updatedUser = await User.findById(testUser._id)
+    const userBlogIds = updatedUser.blogs.map((id) => id.toString())
+    assert.ok(!userBlogIds.includes(blogToDelete.id))
+  })
+
+  test('fails with status code 403 if requested by another user', async () => {
+    const passwordHash = await bcrypt.hash('otherpass', 10)
+    const otherUser = new User({
+      username: 'other',
+      name: 'Other User',
+      passwordHash,
+    })
+    await otherUser.save()
+
+    const loginResponse = await api
+      .post('/api/login')
+      .send({ username: 'other', password: 'otherpass' })
+    const otherToken = loginResponse.body.token
+
+    const blogsAtStart = await Blog.find({})
+    const blogToDelete = blogsAtStart[0]
+
+    await api
+      .delete(`/api/blogs/${blogToDelete.id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .expect(403)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, blogsAtStart.length)
+  })
+
+  test('fails with status code 401 if token is missing', async () => {
+    const blogsAtStart = await Blog.find({})
+    const blogToDelete = blogsAtStart[0]
+
+    await api
+      .delete(`/api/blogs/${blogToDelete.id}`)
+      .expect(401)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, blogsAtStart.length)
   })
 
   test('fails with status code 404 if blog does not exist', async () => {
@@ -249,12 +292,14 @@ describe('DELETE /api/blogs/:id', () => {
 
     await api
       .delete(`/api/blogs/${validNonexistingId}`)
+      .set('Authorization', `Bearer ${authToken}`)
       .expect(404)
   })
 
   test('fails with status code 400 if id is invalid', async () => {
     await api
       .delete('/api/blogs/invalid-id')
+      .set('Authorization', `Bearer ${authToken}`)
       .expect(400)
   })
 })
