@@ -137,6 +137,30 @@ const App = () => {
     }
   }
 
+  const handleDelete = async (blog) => {
+    const confirmed = window.confirm(
+      `Remove blog ${blog.title} by ${blog.author}`
+    )
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await blogService.remove(blog.id)
+      setBlogs((prevBlogs) =>
+        prevBlogs.filter((item) => item.id !== blog.id)
+      )
+      showNotification(
+        `removed blog ${blog.title} by ${blog.author}`,
+        'success'
+      )
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.error || 'failed to remove blog'
+      showNotification(errorMessage, 'error')
+    }
+  }
+
   const sortedBlogs = [...blogs].sort((a, b) => (b.likes || 0) - (a.likes || 0))
 
   return (
@@ -187,7 +211,13 @@ const App = () => {
           </Togglable>
 
           {sortedBlogs.map((blog) => (
-            <Blog key={blog.id} blog={blog} handleLike={handleLike} />
+            <Blog
+              key={blog.id}
+              blog={blog}
+              handleLike={handleLike}
+              handleDelete={handleDelete}
+              currentUser={user}
+            />
           ))}
         </div>
       )}
