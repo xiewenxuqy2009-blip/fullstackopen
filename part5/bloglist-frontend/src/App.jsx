@@ -87,7 +87,18 @@ const App = () => {
   const addBlog = async (blogObject) => {
     try {
       const createdBlog = await blogService.create(blogObject)
-      setBlogs((prevBlogs) => prevBlogs.concat(createdBlog))
+      const blogWithUser =
+        createdBlog.user && typeof createdBlog.user === 'object'
+          ? createdBlog
+          : {
+              ...createdBlog,
+              user: {
+                id: createdBlog.user,
+                username: user.username,
+                name: user.name,
+              },
+            }
+      setBlogs((prevBlogs) => prevBlogs.concat(blogWithUser))
       blogFormRef.current.toggleVisibility()
       showNotification(
         `a new blog ${createdBlog.title} by ${createdBlog.author} added`,
@@ -99,6 +110,30 @@ const App = () => {
         error.response?.data?.error || 'failed to create blog'
       showNotification(errorMessage, 'error')
       return false
+    }
+  }
+
+  const handleLike = async (blog) => {
+    try {
+      const updatedPayload = {
+        user: blog.user?.id || blog.user,
+        likes: blog.likes + 1,
+        author: blog.author,
+        title: blog.title,
+        url: blog.url,
+      }
+
+      const updatedBlog = await blogService.update(blog.id, updatedPayload)
+      const mergedBlog =
+        updatedBlog.user && typeof updatedBlog.user === 'object'
+          ? updatedBlog
+          : { ...updatedBlog, user: blog.user }
+
+      setBlogs((prevBlogs) =>
+        prevBlogs.map((item) => (item.id === blog.id ? mergedBlog : item))
+      )
+    } catch {
+      showNotification('failed to update likes', 'error')
     }
   }
 
@@ -150,7 +185,7 @@ const App = () => {
           </Togglable>
 
           {blogs.map((blog) => (
-            <Blog key={blog.id} blog={blog} />
+            <Blog key={blog.id} blog={blog} handleLike={handleLike} />
           ))}
         </div>
       )}
