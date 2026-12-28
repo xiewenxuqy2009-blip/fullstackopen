@@ -52,6 +52,31 @@ describe('GET /api/blogs', () => {
   })
 })
 
+describe('POST /api/blogs', () => {
+  test('a valid blog can be added', async () => {
+    const blogsAtStart = await Blog.find({})
+
+    const newBlog = {
+      title: 'Learning JavaScript',
+      author: 'Alex',
+      url: 'https://example.com/javascript',
+      likes: 10,
+    }
+
+    await api
+      .post('/api/blogs')
+      .send(newBlog)
+      .expect(201)
+      .expect('Content-Type', /application\/json/)
+
+    const blogsAtEnd = await Blog.find({})
+    assert.strictEqual(blogsAtEnd.length, blogsAtStart.length + 1)
+
+    const titles = blogsAtEnd.map((blog) => blog.title)
+    assert.ok(titles.includes('Learning JavaScript'))
+  })
+})
+
 after(async () => {
   await mongoose.connection.close()
 })
