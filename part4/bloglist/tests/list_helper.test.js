@@ -220,3 +220,64 @@ describe('most blogs', () => {
     })
   })
 })
+
+describe('most likes', () => {
+  const listWithOneBlog = [
+    {
+      _id: '1',
+      title: 'Blog 1',
+      author: 'Alex',
+      url: 'https://example.com/1',
+      likes: 10,
+      __v: 0,
+    },
+  ]
+
+  const listWithMultipleBlogs = [
+    {
+      _id: '1',
+      title: 'Blog 1',
+      author: 'Alex',
+      url: 'https://example.com/1',
+      likes: 10,
+      __v: 0,
+    },
+    {
+      _id: '2',
+      title: 'Blog 2',
+      author: 'Tom',
+      url: 'https://example.com/2',
+      likes: 25,
+      __v: 0,
+    },
+    {
+      _id: '3',
+      title: 'Blog 3',
+      author: 'Alex',
+      url: 'https://example.com/3',
+      likes: 20,
+      __v: 0,
+    },
+  ]
+
+  test('of empty list is null', () => {
+    const result = listHelper.mostLikes([])
+    assert.strictEqual(result, null)
+  })
+
+  test('when list has only one blog, equals that author and likes', () => {
+    const result = listHelper.mostLikes(listWithOneBlog)
+    assert.deepStrictEqual(result, {
+      author: 'Alex',
+      likes: 10,
+    })
+  })
+
+  test('of a bigger list returns the author with the most total likes', () => {
+    const result = listHelper.mostLikes(listWithMultipleBlogs)
+    assert.deepStrictEqual(result, {
+      author: 'Alex',
+      likes: 30,
+    })
+  })
+})
