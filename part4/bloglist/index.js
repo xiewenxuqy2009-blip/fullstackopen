@@ -1,11 +1,25 @@
 require('dotenv').config()
 const express = require('express')
 const mongoose = require('mongoose')
-const Blog = require('./models/blog')
 
 const app = express()
 
-app.use(express.json())
+const blogSchema = new mongoose.Schema({
+  title: String,
+  author: String,
+  url: String,
+  likes: Number,
+})
+
+blogSchema.set('toJSON', {
+  transform: (document, returnedObject) => {
+    returnedObject.id = returnedObject._id.toString()
+    delete returnedObject._id
+    delete returnedObject.__v
+  },
+})
+
+const Blog = mongoose.model('Blog', blogSchema)
 
 const mongoUrl = process.env.MONGODB_URI
 mongoose.set('strictQuery', false)
@@ -17,6 +31,8 @@ mongoose
   .catch((error) => {
     console.log('error connecting to MongoDB:', error.message)
   })
+
+app.use(express.json())
 
 app.get('/api/blogs', (request, response, next) => {
   Blog.find({})
