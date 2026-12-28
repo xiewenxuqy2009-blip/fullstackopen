@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Blog from './components/Blog'
+import Notification from './components/Notification'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
@@ -13,6 +14,8 @@ const App = () => {
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
   const [url, setUrl] = useState('')
+  const [notification, setNotification] = useState(null)
+  const notificationTimerRef = useRef(null)
 
   useEffect(() => {
     blogService.getAll().then((initialBlogs) => {
@@ -33,6 +36,25 @@ const App = () => {
     }
   }, [])
 
+  useEffect(() => {
+    return () => {
+      if (notificationTimerRef.current) {
+        clearTimeout(notificationTimerRef.current)
+      }
+    }
+  }, [])
+
+  const showNotification = (message, type = 'success') => {
+    if (notificationTimerRef.current) {
+      clearTimeout(notificationTimerRef.current)
+    }
+    setNotification({ message, type })
+    notificationTimerRef.current = setTimeout(() => {
+      setNotification(null)
+      notificationTimerRef.current = null
+    }, 5000)
+  }
+
   const handleLogin = async (event) => {
     event.preventDefault()
 
@@ -52,7 +74,7 @@ const App = () => {
       setUsername('')
       setPassword('')
     } catch {
-      console.error('Wrong credentials')
+      showNotification('wrong username or password', 'error')
     }
   }
 
@@ -75,95 +97,103 @@ const App = () => {
       setTitle('')
       setAuthor('')
       setUrl('')
-    } catch {
-      console.error('Failed to create blog')
+      showNotification(
+        `a new blog ${createdBlog.title} by ${createdBlog.author} added`,
+        'success'
+      )
+    } catch (error) {
+      const errorMessage =
+        error.response?.data?.error || 'failed to create blog'
+      showNotification(errorMessage, 'error')
     }
-  }
-
-  if (user === null) {
-    return (
-      <div>
-        <h2>Log in to application</h2>
-        <form onSubmit={handleLogin}>
-          <div>
-            <label>
-              username
-              <input
-                type="text"
-                value={username}
-                name="Username"
-                onChange={({ target }) => setUsername(target.value)}
-              />
-            </label>
-          </div>
-          <div>
-            <label>
-              password
-              <input
-                type="password"
-                value={password}
-                name="Password"
-                onChange={({ target }) => setPassword(target.value)}
-              />
-            </label>
-          </div>
-          <button type="submit">login</button>
-        </form>
-      </div>
-    )
   }
 
   return (
     <div>
-      <h2>blogs</h2>
-      <p>
-        {user.name || user.username} logged in{' '}
-        <button type="button" onClick={handleLogout}>
-          logout
-        </button>
-      </p>
+      <Notification notification={notification} />
 
-      <h2>create new</h2>
-      <form onSubmit={handleCreateBlog}>
+      {user === null ? (
         <div>
-          <label>
-            title:
-            <input
-              type="text"
-              value={title}
-              name="Title"
-              onChange={({ target }) => setTitle(target.value)}
-            />
-          </label>
+          <h2>Log in to application</h2>
+          <form onSubmit={handleLogin}>
+            <div>
+              <label>
+                username
+                <input
+                  type="text"
+                  value={username}
+                  name="Username"
+                  onChange={({ target }) => setUsername(target.value)}
+                />
+              </label>
+            </div>
+            <div>
+              <label>
+                password
+                <input
+                  type="password"
+                  value={password}
+                  name="Password"
+                  onChange={({ target }) => setPassword(target.value)}
+                />
+              </label>
+            </div>
+            <button type="submit">login</button>
+          </form>
         </div>
+      ) : (
         <div>
-          <label>
-            author:
-            <input
-              type="text"
-              value={author}
-              name="Author"
-              onChange={({ target }) => setAuthor(target.value)}
-            />
-          </label>
-        </div>
-        <div>
-          <label>
-            url:
-            <input
-              type="text"
-              value={url}
-              name="Url"
-              onChange={({ target }) => setUrl(target.value)}
-            />
-          </label>
-        </div>
-        <button type="submit">create</button>
-      </form>
+          <h2>blogs</h2>
+          <p>
+            {user.name || user.username} logged in{' '}
+            <button type="button" onClick={handleLogout}>
+              logout
+            </button>
+          </p>
 
-      {blogs.map((blog) => (
-        <Blog key={blog.id} blog={blog} />
-      ))}
+          <h2>create new</h2>
+          <form onSubmit={handleCreateBlog}>
+            <div>
+              <label>
+                title:
+                <input
+                  type="text"
+                  value={title}
+                  name="Title"
+                  onChange={({ target }) => setTitle(target.value)}
+                />
+              </label>
+            </div>
+            <div>
+              <label>
+                author:
+                <input
+                  type="text"
+                  value={author}
+                  name="Author"
+                  onChange={({ target }) => setAuthor(target.value)}
+                />
+              </label>
+            </div>
+            <div>
+              <label>
+                url:
+                <input
+                  type="text"
+                  value={url}
+                  name="Url"
+                  onChange={({ target }) => setUrl(target.value)}
+                />
+              </label>
+            </div>
+            <button type="submit">create</button>
+          </form>
+
+          {blogs.map((blog) => (
+            <Blog key={blog.id} blog={blog} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
