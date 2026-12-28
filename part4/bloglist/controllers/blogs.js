@@ -1,9 +1,13 @@
 const blogsRouter = require('express').Router()
 const Blog = require('../models/blog')
+const User = require('../models/user')
 
 blogsRouter.get('/', async (request, response, next) => {
   try {
-    const blogs = await Blog.find({})
+    const blogs = await Blog.find({}).populate('user', {
+      username: 1,
+      name: 1,
+    })
     response.json(blogs)
   } catch (error) {
     next(error)
@@ -12,8 +16,24 @@ blogsRouter.get('/', async (request, response, next) => {
 
 blogsRouter.post('/', async (request, response, next) => {
   try {
-    const blog = new Blog(request.body)
+    const body = request.body
+    const user = await User.findOne({})
+
+    const blog = new Blog({
+      title: body.title,
+      author: body.author,
+      url: body.url,
+      likes: body.likes,
+      user: user ? user._id : undefined,
+    })
+
     const savedBlog = await blog.save()
+
+    if (user) {
+      user.blogs = user.blogs.concat(savedBlog._id)
+      await user.save()
+    }
+
     response.status(201).json(savedBlog)
   } catch (error) {
     next(error)
@@ -42,7 +62,7 @@ blogsRouter.put('/:id', async (request, response, next) => {
       request.params.id,
       updatedFields,
       { returnDocument: 'after', runValidators: true, context: 'query' }
-    )
+    ).populate('user', { username: 1, name: 1 })
 
     if (!updatedBlog) {
       return response.status(404).end()
@@ -60,6 +80,13 @@ blogsRouter.delete('/:id', async (request, response, next) => {
     if (!deletedBlog) {
       return response.status(404).end()
     }
+
+    if (deletedBlog.user) {
+      await User.findByIdAndUpdate(deletedBlog.user, {
+        $pull: { blogs: deletedBlog._id },
+      })
+    }
+
     response.status(204).end()
   } catch (error) {
     next(error)
