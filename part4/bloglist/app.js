@@ -9,16 +9,17 @@ const app = express()
 
 mongoose.set('strictQuery', false)
 
-logger.info('connecting to', config.MONGODB_URI)
+logger.info('connecting to MongoDB')
 
-mongoose.connect(config.MONGODB_URI)
+mongoose
+  .connect(config.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
   .then(() => {
     logger.info('connected to MongoDB')
   })
   .catch((error) => {
-    logger.error('error connecting to MongoDB:', error.message)
+    logger.error('Database unavailable. Check MongoDB and the selected URI.')
+    logger.error(error.message)
   })
-
 
 app.use(express.json())
 app.use(middleware.requestLogger)
