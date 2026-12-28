@@ -21,16 +21,16 @@ const mostBlogs = (blogs) => {
     return null
   }
 
-  const authorCounts = {}
+  const authorCounts = new Map()
 
   blogs.forEach((blog) => {
-    authorCounts[blog.author] = (authorCounts[blog.author] || 0) + 1
+    authorCounts.set(blog.author, (authorCounts.get(blog.author) || 0) + 1)
   })
 
   let topAuthor = null
   let maxBlogs = 0
 
-  Object.entries(authorCounts).forEach(([author, count]) => {
+  authorCounts.forEach((count, author) => {
     if (count > maxBlogs) {
       topAuthor = author
       maxBlogs = count
@@ -48,16 +48,16 @@ const mostLikes = (blogs) => {
     return null
   }
 
-  const authorLikes = {}
+  const authorLikes = new Map()
 
   blogs.forEach((blog) => {
-    authorLikes[blog.author] = (authorLikes[blog.author] || 0) + blog.likes
+    authorLikes.set(blog.author, (authorLikes.get(blog.author) || 0) + blog.likes)
   })
 
   let topAuthor = null
   let maxLikes = -Infinity
 
-  Object.entries(authorLikes).forEach(([author, likes]) => {
+  authorLikes.forEach((likes, author) => {
     if (likes > maxLikes) {
       topAuthor = author
       maxLikes = likes
